@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Graph Drawing</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .main-layout {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+        }
+
+        .left-pane {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .right-pane {
+            flex: 1;
+            min-width: 0;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+
+        .graph-section {
+            margin-bottom: 0;
+        }
+
+        .graph-container {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            background: #fafafa;
+            margin-bottom: 20px;
+        }
+
+        #graphCanvas {
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background: white;
+            cursor: crosshair;
+            display: block;
+            margin: 0 auto;
+            width: 100%;
+            max-width: 500px;
+            height: 300px;
+        }
+
+        .number-line-section {
+            margin-bottom: 0;
+        }
+
+        .number-line-container {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            background: #fafafa;
+            margin-bottom: 20px;
+        }
+
+        #numberLineCanvas {
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background: white;
+            display: block;
+            margin: 0 auto;
+            width: 100%;
+            max-width: 500px;
+            height: 120px;
+        }
+
+        .number-line-container.vertical {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #numberLineCanvas2 {
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background: white;
+            display: block;
+            margin: 0 auto;
+            width: 120px;
+            height: 500px;
+        }
+
+        #combinedAxesCanvas {
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background: white;
+            display: block;
+            width: 100%;
+            height: 500px;
+        }
+
+        .combined-output-section {
+            margin-bottom: 0;
+        }
+
+        .unified-visualization-container {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            background: #fafafa;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .vertical-number-line-wrapper {
+            margin-right: 0;
+        }
+
+        #verticalNumberLineCanvas {
+            border: none;
+            background: transparent;
+            display: block;
+            width: 120px;
+            height: 500px;
+        }
+
+        .main-visualization-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #combinedAxesCanvas {
+            border: none;
+            background: transparent;
+            display: block;
+            width: 500px;
+            height: 500px;
+        }
+
+        #horizontalNumberLineCanvas {
+            border: none;
+            background: transparent;
+            display: block;
+            width: 500px;
+            height: 120px;
+        }
+
+        .controls {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .control-buttons {
+            margin-bottom: 15px;
+        }
+
+        .visibility-controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        .checkbox-label:hover {
+            background-color: #e9ecef;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            margin: 0 6px 0 0;
+            cursor: pointer;
+        }
+
+        .checkbox-text {
+            font-size: 14px;
+            color: #495057;
+            font-weight: 500;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .graph-tooltip {
+            position: fixed;
+            z-index: 9999;
+            background: rgba(33, 33, 33, 0.9);
+            color: #fff;
+            padding: 6px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            pointer-events: none;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            transform: translate(10px, 10px);
+            white-space: nowrap;
+        }
+
+        button {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 0 10px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 500;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .info {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        .info h3 {
+            margin: 0 0 10px 0;
+            color: #1976d2;
+        }
+
+        .info p {
+            margin: 5px 0;
+            color: #424242;
+        }
+
+        @media (max-width: 768px) {
+            .main-layout {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .container {
+                padding: 20px;
+            }
+            
+            #graphCanvas, #graphCanvas2, #numberLineCanvas, #numberLineCanvas2, #combinedAxesCanvas, #verticalNumberLineCanvas, #horizontalNumberLineCanvas {
+                max-width: 100%;
+            }
+            
+            .unified-visualization-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .vertical-number-line-wrapper {
+                margin-right: 0;
+                margin-bottom: 10px;
+            }
+            
+            .main-visualization-area {
+                align-items: center;
+            }
+            
+            .visibility-controls {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Interactive Graph Drawing</h1>
+
+        <div class="main-layout">
+            <div class="left-pane">
+        <div class="graph-section">
+                    <h2>Draw Your Graph (X-axis)</h2>
+            <div class="graph-container">
+                        <canvas id="graphCanvas" width="500" height="300"></canvas>
+            </div>
+        </div>
+
+                <div class="graph-section">
+                    <h2>Draw Your Graph (Y-axis)</h2>
+                    <div class="graph-container">
+                        <canvas id="graphCanvas2" width="500" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-pane">
+                <div class="combined-output-section">
+                    <h2>Combined Output</h2>
+                    <div class="unified-visualization-container">
+                        <div class="vertical-number-line-wrapper">
+                            <canvas id="verticalNumberLineCanvas" width="120" height="500"></canvas>
+                        </div>
+                        <div class="main-visualization-area">
+                            <canvas id="combinedAxesCanvas" width="500" height="500"></canvas>
+                            <canvas id="horizontalNumberLineCanvas" width="500" height="120"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-buttons">
+            <button id="clearBtn">Clear Graph</button>
+            <button id="playBtn">Play Animation</button>
+            <button id="stopBtn" disabled>Stop</button>
+            </div>
+            
+            <div class="visibility-controls">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="showXAxis" checked>
+                    <span class="checkbox-text">X-axis</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="showYAxis" checked>
+                    <span class="checkbox-text">Y-axis</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="showCombined" checked>
+                    <span class="checkbox-text">Combined</span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class GraphComponent {
+            constructor(canvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.isDrawing = false;
+                this.points = [];
+                this.timeRange = [0, 5];
+                this.yRange = [-10, 10];
+                this.tooltip = null;
+                // Axis label for the vertical axis: 'x' for first graph, 'y' for second
+                this.axisLabel = (canvasId === 'graphCanvas2') ? 'y' : 'x';
+                
+                this.setupCanvas();
+                this.setupEventListeners();
+                this.drawGrid();
+            }
+
+            setupCanvas() {
+                // Set up canvas dimensions and scaling
+                const rect = this.canvas.getBoundingClientRect();
+                this.canvas.width = rect.width * window.devicePixelRatio;
+                this.canvas.height = rect.height * window.devicePixelRatio;
+                this.ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+                
+                // Set canvas display size
+                this.canvas.style.width = rect.width + 'px';
+                this.canvas.style.height = rect.height + 'px';
+            }
+
+            setupEventListeners() {
+                this.canvas.addEventListener('mousedown', (e) => this.startDrawing(e));
+                this.canvas.addEventListener('mousemove', (e) => {
+                    this.draw(e);
+                    this.updateTooltip(e);
+                });
+                this.canvas.addEventListener('mouseenter', (e) => this.showTooltip(e));
+                this.canvas.addEventListener('mouseleave', () => this.hideTooltip());
+                this.canvas.addEventListener('mouseup', () => this.stopDrawing());
+                this.canvas.addEventListener('mouseout', () => this.stopDrawing());
+            }
+
+            startDrawing(e) {
+                this.isDrawing = true;
+                const point = this.getCanvasPoint(e);
+                this.currentDrawingPoints = [point];
+                this.drawGrid();
+                this.drawCurrentPath();
+            }
+
+            draw(e) {
+                if (!this.isDrawing) return;
+                
+                const point = this.getCanvasPoint(e);
+                this.currentDrawingPoints.push(point);
+                this.drawGrid();
+                this.drawCurrentPath();
+            }
+
+            stopDrawing() {
+                if (this.isDrawing && this.currentDrawingPoints && this.currentDrawingPoints.length > 0) {
+                    // Merge current drawing with existing points
+                    this.mergeDrawingPoints();
+                }
+                this.isDrawing = false;
+            }
+
+            mergeDrawingPoints() {
+                if (!this.currentDrawingPoints || this.currentDrawingPoints.length === 0) return;
+                
+                // Get the x-range of the current drawing
+                const currentXMin = Math.min(...this.currentDrawingPoints.map(p => p.x));
+                const currentXMax = Math.max(...this.currentDrawingPoints.map(p => p.x));
+                
+                // Remove existing points within this x-range
+                this.points = this.points.filter(p => p.x < currentXMin || p.x > currentXMax);
+                
+                // Add the new points
+                this.points.push(...this.currentDrawingPoints);
+                
+                // Sort points by x-coordinate
+                this.points.sort((a, b) => a.x - b.x);
+                
+                // Clear current drawing points
+                this.currentDrawingPoints = [];
+            }
+
+            getCanvasPoint(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                // Convert to graph coordinates
+                const graphX = (x / rect.width) * (this.timeRange[1] - this.timeRange[0]) + this.timeRange[0];
+                const graphY = this.yRange[1] - ((y / rect.height) * (this.yRange[1] - this.yRange[0]));
+                
+                return { x: graphX, y: graphY };
+            }
+
+            showTooltip(e) {
+                if (!this.tooltip) {
+                    this.tooltip = document.createElement('div');
+                    this.tooltip.className = 'graph-tooltip';
+                    document.body.appendChild(this.tooltip);
+                }
+                this.tooltip.style.display = 'block';
+                this.updateTooltip(e);
+            }
+
+            hideTooltip() {
+                if (this.tooltip) {
+                    this.tooltip.style.display = 'none';
+                }
+            }
+
+            updateTooltip(e) {
+                if (!this.tooltip) return;
+                const rect = this.canvas.getBoundingClientRect();
+                const localX = e.clientX - rect.left;
+                const localY = e.clientY - rect.top;
+                if (localX < 0 || localY < 0 || localX > rect.width || localY > rect.height) {
+                    this.hideTooltip();
+                    return;
+                }
+                const gp = this.getCanvasPoint(e);
+                const rx = Math.floor(gp.x * 10) / 10;
+                const ry = Math.floor(gp.y * 10) / 10;
+                this.tooltip.textContent = `(${rx}, ${ry})`;
+                this.tooltip.style.left = `${e.clientX}px`;
+                this.tooltip.style.top = `${e.clientY}px`;
+            }
+
+            getCanvasCoordinates(graphPoint) {
+                const rect = this.canvas.getBoundingClientRect();
+                const x = ((graphPoint.x - this.timeRange[0]) / (this.timeRange[1] - this.timeRange[0])) * rect.width;
+                const y = ((this.yRange[1] - graphPoint.y) / (this.yRange[1] - this.yRange[0])) * rect.height;
+                return { x, y };
+            }
+
+            drawGrid() {
+                const rect = this.canvas.getBoundingClientRect();
+                this.ctx.clearRect(0, 0, rect.width, rect.height);
+                
+                // Draw grid lines
+                this.ctx.strokeStyle = '#e0e0e0';
+                this.ctx.lineWidth = 1;
+                
+                // Vertical lines (time)
+                for (let i = 0; i <= 5; i++) {
+                    const x = (i / 5) * rect.width;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, 0);
+                    this.ctx.lineTo(x, rect.height);
+                    this.ctx.stroke();
+                }
+                
+                // Horizontal lines (y values)
+                for (let i = -10; i <= 10; i += 2) {
+                    const y = ((this.yRange[1] - i) / (this.yRange[1] - this.yRange[0])) * rect.height;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, y);
+                    this.ctx.lineTo(rect.width, y);
+                    this.ctx.stroke();
+                }
+                
+                // Draw axes
+                this.ctx.strokeStyle = '#333';
+                this.ctx.lineWidth = 2;
+                
+                // X-axis (y=0)
+                const zeroY = ((this.yRange[1] - 0) / (this.yRange[1] - this.yRange[0])) * rect.height;
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, zeroY);
+                this.ctx.lineTo(rect.width, zeroY);
+                this.ctx.stroke();
+                
+                // Y-axis (x=0)
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, 0);
+                this.ctx.lineTo(0, rect.height);
+                this.ctx.stroke();
+                
+                // Draw labels
+                this.ctx.fillStyle = '#666';
+                this.ctx.textAlign = 'center';
+                this.ctx.textBaseline = 'alphabetic';
+                
+                // Time labels (larger font)
+                this.ctx.font = '16px Arial';
+                for (let i = 0; i <= 5; i++) {
+                    const x = (i / 5) * rect.width;
+                    this.ctx.fillText(i.toString(), x, rect.height - 5);
+                }
+                // Time axis title
+                this.ctx.fillText('time', rect.width / 2, rect.height - 25);
+                
+                // Y labels (smaller font), visible inside canvas
+                this.ctx.font = '12px Arial';
+                this.ctx.textAlign = 'left';
+                for (let i = -10; i <= 10; i += 2) {
+                    const y = ((this.yRange[1] - i) / (this.yRange[1] - this.yRange[0])) * rect.height;
+                    this.ctx.fillText(i.toString(), 5, y + 4);
+                }
+                // Y axis title (positioned in upper-left corner, vertically oriented)
+                this.ctx.save();
+                this.ctx.textAlign = 'left';
+                this.ctx.textBaseline = 'top';
+                // Larger and darker font for axis labels
+                this.ctx.font = '20px Arial';
+                this.ctx.fillStyle = '#333';
+                this.ctx.fillText(this.axisLabel, 10, 10);
+                this.ctx.restore();
+            }
+
+            drawCurrentPath(currentTime = null) {
+                // Draw existing points
+                if (this.points.length >= 2) {
+                    this.ctx.strokeStyle = '#2196f3';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.lineCap = 'round';
+                    this.ctx.lineJoin = 'round';
+                    
+                    this.ctx.beginPath();
+                    const firstPoint = this.getCanvasCoordinates(this.points[0]);
+                    this.ctx.moveTo(firstPoint.x, firstPoint.y);
+                    
+                    for (let i = 1; i < this.points.length; i++) {
+                        const point = this.getCanvasCoordinates(this.points[i]);
+                        this.ctx.lineTo(point.x, point.y);
+                    }
+                    
+                    this.ctx.stroke();
+                }
+                
+                // Draw current drawing points in a different color
+                if (this.currentDrawingPoints && this.currentDrawingPoints.length >= 2) {
+                    this.ctx.strokeStyle = '#ff5722';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.lineCap = 'round';
+                    this.ctx.lineJoin = 'round';
+                    
+                    this.ctx.beginPath();
+                    const firstPoint = this.getCanvasCoordinates(this.currentDrawingPoints[0]);
+                    this.ctx.moveTo(firstPoint.x, firstPoint.y);
+                    
+                    for (let i = 1; i < this.currentDrawingPoints.length; i++) {
+                        const point = this.getCanvasCoordinates(this.currentDrawingPoints[i]);
+                        this.ctx.lineTo(point.x, point.y);
+                    }
+                    
+                    this.ctx.stroke();
+                }
+                
+                // Draw time indicator if provided
+                if (currentTime !== null && currentTime !== undefined) {
+                    this.drawTimeIndicator(currentTime);
+                }
+            }
+
+            clear() {
+                this.points = [];
+                this.currentDrawingPoints = [];
+                this.drawGrid();
+            }
+
+            drawTimeIndicator(currentTime) {
+                if (currentTime === null || currentTime === undefined) return;
+                
+                const rect = this.canvas.getBoundingClientRect();
+                const x = (currentTime / (this.timeRange[1] - this.timeRange[0])) * rect.width;
+                
+                // Draw vertical dashed line at current time
+                this.ctx.strokeStyle = '#ff9800';
+                this.ctx.lineWidth = 2;
+                this.ctx.setLineDash([8, 4]);
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(x, 0);
+                this.ctx.lineTo(x, rect.height);
+                this.ctx.stroke();
+                
+                // Reset line dash
+                this.ctx.setLineDash([]);
+            }
+
+            getYValue(x) {
+                if (this.points.length < 2) return null;
+                
+                // Find the two points that bracket the x value
+                let point1 = null;
+                let point2 = null;
+                
+                for (let i = 0; i < this.points.length - 1; i++) {
+                    if (this.points[i].x <= x && this.points[i + 1].x >= x) {
+                        point1 = this.points[i];
+                        point2 = this.points[i + 1];
+                        break;
+                    }
+                }
+                
+                if (!point1 || !point2) {
+                    // Return null if x is outside the drawn range (no extrapolation)
+                    return null;
+                }
+                
+                // Linear interpolation
+                const t = (x - point1.x) / (point2.x - point1.x);
+                return point1.y + t * (point2.y - point1.y);
+            }
+        }
+
+        class NumberLine {
+            constructor(canvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.range = [-10, 10];
+                this.dotPosition = 0;
+                this.setupCanvas();
+                this.draw();
+            }
+
+            setupCanvas() {
+                const rect = this.canvas.getBoundingClientRect();
+                this.canvas.width = rect.width * window.devicePixelRatio;
+                this.canvas.height = rect.height * window.devicePixelRatio;
+                this.ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+                
+                this.canvas.style.width = rect.width + 'px';
+                this.canvas.style.height = rect.height + 'px';
+            }
+
+            draw() {
+                const rect = this.canvas.getBoundingClientRect();
+                this.ctx.clearRect(0, 0, rect.width, rect.height);
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const axisLength = rect.width * 0.4; // Match the combined axes scale
+                
+                // Draw number line - aligned with combined axes
+                this.ctx.strokeStyle = '#333';
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                this.ctx.moveTo(centerX - axisLength, centerY);
+                this.ctx.lineTo(centerX + axisLength, centerY);
+                this.ctx.stroke();
+                
+                // Draw tick marks and labels
+                this.ctx.fillStyle = '#666';
+                this.ctx.font = '12px Arial';
+                this.ctx.textAlign = 'center';
+                
+                for (let i = -10; i <= 10; i += 2) {
+                    const x = centerX + (i / 10) * axisLength;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, centerY - 10);
+                    this.ctx.lineTo(x, centerY + 10);
+                    this.ctx.stroke();
+                    this.ctx.fillText(i.toString(), x, centerY + 25);
+                }
+                
+                // Draw dot
+                const dotX = centerX + (this.dotPosition / 10) * axisLength;
+                this.ctx.fillStyle = '#f44336';
+                this.ctx.beginPath();
+                this.ctx.arc(dotX, centerY, 8, 0, 2 * Math.PI);
+                this.ctx.fill();
+                
+                // Draw dot outline
+                this.ctx.strokeStyle = '#d32f2f';
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+            }
+
+            setPosition(value) {
+                this.dotPosition = Math.max(-10, Math.min(10, value));
+                this.draw();
+            }
+        }
+
+        class VerticalNumberLine {
+            constructor(canvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.range = [-10, 10];
+                this.dotPosition = 0;
+                this.setupCanvas();
+                this.draw();
+            }
+
+            setupCanvas() {
+                const rect = this.canvas.getBoundingClientRect();
+                this.canvas.width = rect.width * window.devicePixelRatio;
+                this.canvas.height = rect.height * window.devicePixelRatio;
+                this.ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+                
+                this.canvas.style.width = rect.width + 'px';
+                this.canvas.style.height = rect.height + 'px';
+            }
+
+            draw() {
+                const rect = this.canvas.getBoundingClientRect();
+                this.ctx.clearRect(0, 0, rect.width, rect.height);
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const axisLength = rect.height * 0.4; // Match the combined axes scale
+                
+                // Draw vertical number line - aligned with combined axes
+                this.ctx.strokeStyle = '#333';
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                this.ctx.moveTo(centerX, centerY - axisLength);
+                this.ctx.lineTo(centerX, centerY + axisLength);
+                this.ctx.stroke();
+                
+                // Draw tick marks and labels
+                this.ctx.fillStyle = '#666';
+                this.ctx.font = '12px Arial';
+                this.ctx.textAlign = 'center';
+                
+                for (let i = -10; i <= 10; i += 2) {
+                    const y = centerY - (i / 10) * axisLength;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(centerX - 10, y);
+                    this.ctx.lineTo(centerX + 10, y);
+                    this.ctx.stroke();
+                    this.ctx.fillText(i.toString(), centerX + 25, y + 4);
+                }
+                
+                // Draw dot
+                const dotY = centerY - (this.dotPosition / 10) * axisLength;
+                this.ctx.fillStyle = '#4caf50';
+                this.ctx.beginPath();
+                this.ctx.arc(centerX, dotY, 8, 0, 2 * Math.PI);
+                this.ctx.fill();
+                
+                // Draw dot outline
+                this.ctx.strokeStyle = '#388e3c';
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+            }
+
+            setPosition(value) {
+                this.dotPosition = Math.max(-10, Math.min(10, value));
+                this.draw();
+            }
+        }
+
+        class CombinedAxes {
+            constructor(canvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.range = [-10, 10];
+                this.xPosition = 0;
+                this.yPosition = 0;
+                this.trail = []; // Array to store trail points
+                this.setupCanvas();
+                this.draw();
+            }
+
+            setupCanvas() {
+                const rect = this.canvas.getBoundingClientRect();
+                this.canvas.width = rect.width * window.devicePixelRatio;
+                this.canvas.height = rect.height * window.devicePixelRatio;
+                this.ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+                
+                this.canvas.style.width = rect.width + 'px';
+                this.canvas.style.height = rect.height + 'px';
+            }
+
+            draw() {
+                const rect = this.canvas.getBoundingClientRect();
+                this.ctx.clearRect(0, 0, rect.width, rect.height);
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const axisLength = Math.min(rect.width, rect.height) * 0.4;
+                
+                // Draw X-axis (horizontal) - aligned with horizontal number line
+                this.ctx.strokeStyle = '#333';
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                this.ctx.moveTo(centerX - axisLength, centerY);
+                this.ctx.lineTo(centerX + axisLength, centerY);
+                this.ctx.stroke();
+                
+                // Draw Y-axis (vertical) - aligned with vertical number line
+                this.ctx.beginPath();
+                this.ctx.moveTo(centerX, centerY - axisLength);
+                this.ctx.lineTo(centerX, centerY + axisLength);
+                this.ctx.stroke();
+                
+                // Draw tick marks and labels for X-axis
+                this.ctx.fillStyle = '#666';
+                this.ctx.font = '12px Arial';
+                this.ctx.textAlign = 'center';
+                
+                for (let i = -10; i <= 10; i += 2) {
+                    const x = centerX + (i / 10) * axisLength;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, centerY - 8);
+                    this.ctx.lineTo(x, centerY + 8);
+                    this.ctx.stroke();
+                    this.ctx.fillText(i.toString(), x, centerY + 20);
+                }
+                
+                // Draw tick marks and labels for Y-axis
+                this.ctx.textAlign = 'right';
+                for (let i = -10; i <= 10; i += 2) {
+                    const y = centerY - (i / 10) * axisLength;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(centerX - 8, y);
+                    this.ctx.lineTo(centerX + 8, y);
+                    this.ctx.stroke();
+                    this.ctx.fillText(i.toString(), centerX - 15, y + 4);
+                }
+                
+                // Draw trail
+                if (this.trail.length > 1) {
+                    this.ctx.strokeStyle = '#ff5722';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.globalAlpha = 0.6;
+                    this.ctx.lineCap = 'round';
+                    this.ctx.lineJoin = 'round';
+                    
+                    this.ctx.beginPath();
+                    const firstTrailPoint = this.trail[0];
+                    const firstX = centerX + (firstTrailPoint.x / 10) * axisLength;
+                    const firstY = centerY - (firstTrailPoint.y / 10) * axisLength;
+                    this.ctx.moveTo(firstX, firstY);
+                    
+                    for (let i = 1; i < this.trail.length; i++) {
+                        const trailPoint = this.trail[i];
+                        const trailX = centerX + (trailPoint.x / 10) * axisLength;
+                        const trailY = centerY - (trailPoint.y / 10) * axisLength;
+                        this.ctx.lineTo(trailX, trailY);
+                    }
+                    
+                    this.ctx.stroke();
+                    this.ctx.globalAlpha = 1.0; // Reset alpha
+                }
+                
+                // Draw moving point at intersection
+                const pointX = centerX + (this.xPosition / 10) * axisLength;
+                const pointY = centerY - (this.yPosition / 10) * axisLength;
+                
+                this.ctx.fillStyle = '#ff5722';
+                this.ctx.beginPath();
+                this.ctx.arc(pointX, pointY, 10, 0, 2 * Math.PI);
+                this.ctx.fill();
+                
+                // Draw point outline
+                this.ctx.strokeStyle = '#d84315';
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+                
+                // Draw projection lines
+                this.ctx.strokeStyle = '#ff9800';
+                this.ctx.lineWidth = 1;
+                this.ctx.setLineDash([5, 5]);
+                
+                // Vertical line to X-axis
+                this.ctx.beginPath();
+                this.ctx.moveTo(pointX, pointY);
+                this.ctx.lineTo(pointX, centerY);
+                this.ctx.stroke();
+                
+                // Horizontal line to Y-axis
+                this.ctx.beginPath();
+                this.ctx.moveTo(pointX, pointY);
+                this.ctx.lineTo(centerX, pointY);
+                this.ctx.stroke();
+                
+                // Reset line dash
+                this.ctx.setLineDash([]);
+            }
+
+            setPositions(xValue, yValue) {
+                // Only update positions and add to trail if both values are valid
+                if (xValue !== null && yValue !== null) {
+                    this.xPosition = Math.max(-10, Math.min(10, xValue));
+                    this.yPosition = Math.max(-10, Math.min(10, yValue));
+                    
+                    // Add current position to trail
+                    this.trail.push({ x: this.xPosition, y: this.yPosition });
+                }
+                
+                this.draw();
+            }
+
+            clearTrail() {
+                this.trail = [];
+                this.draw();
+            }
+        }
+
+        // Initialize components
+        const graph = new GraphComponent('graphCanvas');
+        const graph2 = new GraphComponent('graphCanvas2');
+        const combinedAxes = new CombinedAxes('combinedAxesCanvas');
+        const horizontalNumberLine = new NumberLine('horizontalNumberLineCanvas');
+        const verticalNumberLine = new VerticalNumberLine('verticalNumberLineCanvas');
+        
+        let animationId = null;
+        let animationTime = 0;
+        const animationDuration = 5; // 5 seconds
+
+        // Event listeners
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            graph.clear();
+            graph2.clear();
+            combinedAxes.setPositions(0, 0);
+            combinedAxes.clearTrail();
+            horizontalNumberLine.setPosition(0);
+            verticalNumberLine.setPosition(0);
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            document.getElementById('playBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+        });
+
+        document.getElementById('playBtn').addEventListener('click', () => {
+            document.getElementById('playBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            
+            animationTime = 0;
+            animate();
+        });
+
+        document.getElementById('stopBtn').addEventListener('click', () => {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            document.getElementById('playBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+        });
+
+        // Visibility control event listeners
+        const showXAxisCheckbox = document.getElementById('showXAxis');
+        const showYAxisCheckbox = document.getElementById('showYAxis');
+        const showCombinedCheckbox = document.getElementById('showCombined');
+        const verticalNumberLineWrapper = document.querySelector('.vertical-number-line-wrapper');
+        const combinedAxesCanvas = document.getElementById('combinedAxesCanvas');
+        const horizontalNumberLineCanvas = document.getElementById('horizontalNumberLineCanvas');
+
+        function updateVisibility() {
+            // X-axis (horizontal number line)
+            if (showXAxisCheckbox.checked) {
+                horizontalNumberLineCanvas.classList.remove('hidden');
+            } else {
+                horizontalNumberLineCanvas.classList.add('hidden');
+            }
+            
+            // Y-axis (vertical number line)
+            if (showYAxisCheckbox.checked) {
+                verticalNumberLineWrapper.classList.remove('hidden');
+            } else {
+                verticalNumberLineWrapper.classList.add('hidden');
+            }
+            
+            // Combined axes
+            if (showCombinedCheckbox.checked) {
+                combinedAxesCanvas.classList.remove('hidden');
+            } else {
+                combinedAxesCanvas.classList.add('hidden');
+            }
+        }
+
+        showXAxisCheckbox.addEventListener('change', updateVisibility);
+        showYAxisCheckbox.addEventListener('change', updateVisibility);
+        showCombinedCheckbox.addEventListener('change', updateVisibility);
+
+        function animate() {
+            const xValue = graph.getYValue(animationTime);
+            const yValue = graph2.getYValue(animationTime);
+            
+            // Draw time indicators on graphs during animation
+            graph.drawGrid();
+            graph.drawCurrentPath(animationTime);
+            graph2.drawGrid();
+            graph2.drawCurrentPath(animationTime);
+            
+            // Only animate visible components based on checkbox states
+            if (showCombinedCheckbox.checked) {
+                combinedAxes.setPositions(xValue, yValue);
+            }
+            if (showXAxisCheckbox.checked && xValue !== null) {
+                horizontalNumberLine.setPosition(xValue);
+            }
+            if (showYAxisCheckbox.checked && yValue !== null) {
+                verticalNumberLine.setPosition(yValue);
+            }
+            
+            animationTime += 0.016; // ~60fps
+            
+            if (animationTime <= animationDuration) {
+                animationId = requestAnimationFrame(animate);
+            } else {
+                document.getElementById('playBtn').disabled = false;
+                document.getElementById('stopBtn').disabled = true;
+                animationId = null;
+            }
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            graph.setupCanvas();
+            graph.drawGrid();
+            graph.drawCurrentPath();
+            graph2.setupCanvas();
+            graph2.drawGrid();
+            graph2.drawCurrentPath();
+            combinedAxes.setupCanvas();
+            combinedAxes.draw();
+            horizontalNumberLine.setupCanvas();
+            horizontalNumberLine.draw();
+            verticalNumberLine.setupCanvas();
+            verticalNumberLine.draw();
+        });
+    </script>
+</body>
+</html>
